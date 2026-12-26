@@ -1,17 +1,40 @@
 # Krikbuzz Live
 
-Run: `npm install && npm start`, open http://localhost:3000. In a second terminal: `npm test`.
+A real-time cricket match centre with AI. Live: https://krikbuzz-live-n1ny.onrender.com
 
-## Environment variables
-MONGODB_URI (needed on hosts with temporary disks), JWT_SECRET, GROQ_API_KEY, ADMIN_EMAIL, ADMIN_PASSWORD.
+## Setup
+Node 20.6 or later.
 
-## Deploy (Render web service)
-Build `npm install`, start `npm start`, add the variables above. Use an always-on instance so the demo never sleeps.
+    npm install
+    cp .env.example .env      # fill in the values
+    node --env-file=.env server.js
 
-## Design answers
-- Missed balls: the client sends its last seq; the server sends everything after it synchronously, so no live ball can slip in between.
-- No invented stats: the LLM only picks a question type; code computes every number. Commentary containing digits is discarded.
-- At 100,000 fans: a single process fanning out every ball breaks first. Next step: several instances with Redis pub/sub, one separate simulator, and balls read from the database instead of memory.
+Without MONGODB_URI data goes to a local file. Without GROQ_API_KEY the AI features fall back to simple rules.
 
-## Limits
-Set REDIS_URL (with a shared MONGODB_URI) to run 2 instances. All balls are held in memory, so long uptimes need pagination. "3 points for the next one" is read as a neighbouring bucket. Without GROQ_API_KEY, commentary, Q&A and moderation use simple rules.
+Tests: `npm run unit` (logic). With the server running, `npm test` (unit + API contract). Set BASE to test a deployed URL.
+
+## Test logins
+- Fan: judge@krikbuzz.test / Fan@12345 (or sign up with any email)
+- Admin: set by ADMIN_EMAIL and ADMIN_PASSWORD on the server; not published here
+
+## Feature status
+| Item | Status |
+|---|---|
+| M1 auth and roles, M2 live feed, M3 realtime and replay | Implemented. The 50-client load target has not been measured |
+| M4 predictions and leaderboard | Implemented. "3 points for the next one" is read as a neighbouring bucket |
+| M5 chat, rate limit, moderation | Implemented |
+| M6 AI commentary and Ask the match | Implemented. Some balls show plain commentary when the AI is busy or its line is rejected |
+| M7 UI | Mobile-first layout, loading, empty and error states, labelled inputs |
+| G1 Redis pub/sub | Implemented, tested locally with 2 instances; not enabled on the live link |
+| G2 innings summary | Implemented |
+| Bonus: wicket push, offline scorecard (PWA), voice question | Implemented; depend on browser support |
+
+## Known limits
+All balls are held in memory, so a very long uptime needs pagination. A free host may restart or sleep.
+
+## AI usage log
+Claude (Anthropic) wrote most of the code and these documents. I ran it locally, set up the services, deployed it, and reported problems from testing.
+- Plain first UI: redesigned, then tabs added for Live, Scorecard and Summary
+- Predictions stayed open during a running over: fixed
+- Commentary model had been retired by Groq: replaced
+- Commentary said "single" for two runs: added a consistency check
